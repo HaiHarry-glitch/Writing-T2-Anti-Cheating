@@ -101,7 +101,11 @@ const WritingView: React.FC<Props> = ({ studentInfo, taskInfo, writingConfig, on
         }
 
         try {
-            const data = await gradingService.executeGradingPipeline(
+            const timeoutPromise = new Promise((_, reject) => {
+                setTimeout(() => reject(new Error('AI_TIMEOUT')), 3 * 60 * 1000);
+            });
+
+            const gradingPromise = gradingService.executeGradingPipeline(
                 essayText, 
                 taskInfo.question,
                 (step) => setPipelineStatus(prev => ({ ...prev, [step]: 'running' })),
@@ -110,6 +114,8 @@ const WritingView: React.FC<Props> = ({ studentInfo, taskInfo, writingConfig, on
                 writingConfig.targetBandScore,
                 taskInfo.imageUrl
             );
+
+            const data: any = await Promise.race([gradingPromise, timeoutPromise]);
             
             const endTime = new Date().getTime();
             const sessionDuration = Math.floor((endTime - startTime) / 1000);
@@ -154,17 +160,23 @@ const WritingView: React.FC<Props> = ({ studentInfo, taskInfo, writingConfig, on
 
             let hinSuccess = 'skipped';
             
-            // 3. Gửi về HIN System (Opener) nếu có callback
-            if (onSendToOpener) {
-                const grammarErrorsCount = data.allErrors.filter((e: any) => e.error_type === 'Grammar').length;
-                const vocabErrorsCount = data.allErrors.filter((e: any) => e.error_type === 'Vocabulary').length;
-                
-                const isPassed = (
+            const grammarErrorsCount = data.allErrors.filter((e: any) => e.error_type === 'Grammar').length;
+            const vocabErrorsCount = data.allErrors.filter((e: any) => e.error_type === 'Vocabulary').length;
+            
+            let isPassed = false;
+            if (taskInfo.taskType === 'Task 1') {
+                // Điều kiện riêng cho Task 1: >= 5.0, ít hơn 5 lỗi từ vựng, ít hơn 5 lỗi ngữ pháp
+                isPassed = data.finalScore.overallBand >= 5.0 && grammarErrorsCount < 5 && vocabErrorsCount < 5;
+            } else {
+                isPassed = (
                     data.finalScore.overallBand >= parseFloat(writingConfig.targetBandScore) &&
                     grammarErrorsCount <= writingConfig.targetGrammarErrors &&
                     vocabErrorsCount <= writingConfig.targetVocabErrors
                 );
+            }
 
+            // 3. Gửi về HIN System (Opener) nếu có callback VÀ ĐẠT ĐIỀU KIỆN LÀ PASSED HOẶC HẾT GIỜ (AUTOSUBMIT)
+            if (onSendToOpener && (isPassed || isAutoSubmit)) {
                 const hinPayload: HinResultPayload = {
                     type: 'HIN_EXERCISE_RESULT',
                     status: 'completed',
@@ -195,6 +207,8 @@ const WritingView: React.FC<Props> = ({ studentInfo, taskInfo, writingConfig, on
                 // Gọi callback đã được định nghĩa ở App.tsx
                 onSendToOpener(hinPayload);
                 hinSuccess = 'success';
+            } else if (onSendToOpener && !isPassed) {
+                hinSuccess = 'failed (not passed - not sending to HIN)';
             }
 
             setSubmissionStatus({ 
@@ -214,7 +228,11 @@ const WritingView: React.FC<Props> = ({ studentInfo, taskInfo, writingConfig, on
                 Math.floor((new Date().getTime() - startTime) / 1000)
             );
             
-            if (onSendToOpener) {
+            // Trường hợp 1: Không call được AI chấm sau 3 phút thì gửi về
+            const isTimeout = error.message === 'AI_TIMEOUT';
+            
+            let hinSuccess = 'skipped';
+            if (onSendToOpener && (isTimeout || isAutoSubmit)) {
                 const hinPayload: HinResultPayload = {
                     type: 'HIN_EXERCISE_RESULT',
                     status: 'failed',
@@ -225,16 +243,20 @@ const WritingView: React.FC<Props> = ({ studentInfo, taskInfo, writingConfig, on
                     essayContent: essayText,
                     durationSeconds: Math.floor((new Date().getTime() - startTime) / 1000),
                     feedback: {
-                        tr: error.message || "Grading failed",
-                        cc: "Grading failed",
+                        tr: isTimeout ? "Thời gian chấm báo lỗi quá tải AI. Vui lòng thử lại sau." : (error.message || "Grading failed"),
+                        cc: isTimeout ? "Quá hạn 3 phút kết nối AI." : "Grading failed",
                         lr: "Grading failed",
                         gra: "Grading failed"
                     }
                 };
                 onSendToOpener(hinPayload);
+                hinSuccess = 'success (failed condition)';
+            } else if (onSendToOpener && !isTimeout) {
+                hinSuccess = 'failed (unknown error - not sending to HIN)';
             }
 
-            alert("Bài viết đã được nộp nhưng hệ thống hiện tại chưa thể chấm điểm tự động. Vui lòng nhắn tin cho giáo viên để nhận phản hồi tiếp.");
+            setSubmissionStatus({ sheet: 'failed', hin: hinSuccess });
+            alert(isTimeout ? "Quá hạn 3 phút không thể kết nối tới AI. Hãy đóng và thử lại sau." : "Bài viết đã được nộp nhưng hệ thống hiện tại chưa thể chấm điểm tự động. Vui lòng nhắn tin cho giáo viên để nhận phản hồi tiếp.");
         } finally {
             setIsGrading(false);
         }
