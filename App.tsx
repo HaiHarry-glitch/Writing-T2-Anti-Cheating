@@ -68,7 +68,9 @@ export default function App() {
 
                     const newTaskInfo: TaskInfo = {
                         question: payload.prompt,
-                        assignmentId: payload.assignmentId || null
+                        assignmentId: payload.assignmentId || null,
+                        taskType: payload.taskType || 'Task 2',
+                        imageUrl: payload.imageUrl || null
                     };
 
                     const newConfig: WritingConfig = {

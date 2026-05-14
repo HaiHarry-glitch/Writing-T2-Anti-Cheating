@@ -43,6 +43,7 @@ export interface HinInitPayload {
     className: string;
     prompt: string; // Task 2 Question
     assignmentId: string;
+    taskType?: string; // Mới thêm
     writingConfig?: {
         maxGrammarErrors: number;
         maxVocabErrors: number;

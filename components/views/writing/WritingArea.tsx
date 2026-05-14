@@ -4,7 +4,7 @@ import ConfirmationModal from '../../modals/ConfirmationModal';
 
 interface WritingAreaProps {
     taskQuestion: string;
-    onSubmit: (essayText: string) => void;
+    onSubmit: (essayText: string, isAutoSubmit?: boolean) => void;
     startTimeRef: React.MutableRefObject<Date | null>;
     savedSessionState: SessionState | null;
     studentInfo: StudentInfo;
@@ -51,7 +51,7 @@ const WritingArea: React.FC<WritingAreaProps> = ({ taskQuestion, onSubmit, start
             else if (remaining < 600) setTimerColor('var(--warning-color)');
             else setTimerColor('var(--hin-blue)');
 
-            if (remaining === 20 * 60 && !milestonesRef.current.t20) {
+            if (remaining === (taskInfo.taskType === 'Task 1' ? 10 * 60 : 20 * 60) && !milestonesRef.current.t20) {
                 dispatchToast("Bạn đã đi được nửa chặng đường! Tiếp tục tập trung nào.");
                 milestonesRef.current.t20 = true;
             }
@@ -59,10 +59,10 @@ const WritingArea: React.FC<WritingAreaProps> = ({ taskQuestion, onSubmit, start
             if (--remaining < 0) {
                 if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
                 dispatchToast("Đã hết giờ! Bài làm của bạn sẽ được nộp tự động.", "info");
-                if (!isSubmitting) onSubmit(essayTextRef.current);
+                if (!isSubmitting) onSubmit(essayTextRef.current, true);
             }
         }, 1000);
-    }, [onSubmit, isSubmitting]);
+    }, [onSubmit, isSubmitting, taskInfo.taskType]);
 
     const saveProgress = useCallback(() => {
         if (!studentInfo || !startTimeRef.current || isSubmitting) return;
@@ -81,11 +81,13 @@ const WritingArea: React.FC<WritingAreaProps> = ({ taskQuestion, onSubmit, start
             setEssayText(savedSessionState.essayText);
             startTimeRef.current = new Date(savedSessionState.startTime);
             const elapsedTime = Math.round((new Date().getTime() - startTimeRef.current.getTime()) / 1000);
-            const remainingTime = 60 * 60 - elapsedTime;
+            const timeLimitInSeconds = taskInfo.taskType === 'Task 1' ? 20 * 60 : 60 * 60;
+            const remainingTime = timeLimitInSeconds - elapsedTime;
             startTimer(remainingTime > 0 ? remainingTime : 0);
         } else {
             startTimeRef.current = new Date();
-            startTimer(60 * 60);
+            const timeLimitInSeconds = taskInfo.taskType === 'Task 1' ? 20 * 60 : 60 * 60;
+            startTimer(timeLimitInSeconds);
         }
 
         return () => {
@@ -173,23 +175,29 @@ const WritingArea: React.FC<WritingAreaProps> = ({ taskQuestion, onSubmit, start
     
     const handleSubmitClick = () => {
         const totalWords = essayText.trim().split(/\s+/).filter(Boolean).length;
-        if (totalWords < 250) {
-            setSubmissionError(`Bài viết của bạn mới có ${totalWords} từ. Cần đạt tối thiểu 250 từ.`);
-            return;
-        }
-        const paragraphs = essayText.trim().split(/\n+/).filter(p => p.trim() !== '');
-        if (paragraphs.length < 4) {
-            setSubmissionError(`Bài viết của bạn đang có ${paragraphs.length} đoạn. Cần chia thành ít nhất 4 đoạn văn (Mở đầu, 2 đoạn thân, Kết luận). Dùng phím Enter để xuống dòng.`);
+        const isTask1 = taskInfo.taskType === 'Task 1';
+        const minWords = isTask1 ? 141 : 250; // User required "Trên 140 từ" -> 141+ cho vòng kiểm tra
+        
+        if (totalWords < minWords) {
+            setSubmissionError(`Bài viết của bạn mới có ${totalWords} từ. Cần đạt tối thiểu ${isTask1 ? 'trên 140' : '250'} từ.`);
             return;
         }
 
-        // Check lengths of body paragraphs (1st paragraph = Intro, last paragraph = Conclusion, bodies in between)
-        if (paragraphs.length >= 4) {
-            const body1Words = paragraphs[1].trim().split(/\s+/).filter(Boolean).length;
-            const body2Words = paragraphs[2].trim().split(/\s+/).filter(Boolean).length;
-            if (body1Words < 100 || body2Words < 100) {
-                setSubmissionError(`Mỗi đoạn thân bài phải dài từ 100 từ trở lên! Hiện tại phân tích của bạn bị quá ngắn: \n- Thân bài 1 (đoạn 2): ${body1Words} từ \n- Thân bài 2 (đoạn 3): ${body2Words} từ.`);
+        if (!isTask1) {
+            const paragraphs = essayText.trim().split(/\n+/).filter(p => p.trim() !== '');
+            if (paragraphs.length < 4) {
+                setSubmissionError(`Bài viết của bạn đang có ${paragraphs.length} đoạn. Cần chia thành ít nhất 4 đoạn văn (Mở đầu, 2 đoạn thân, Kết luận). Dùng phím Enter để xuống dòng.`);
                 return;
+            }
+
+            // Check lengths of body paragraphs (1st paragraph = Intro, last paragraph = Conclusion, bodies in between)
+            if (paragraphs.length >= 4) {
+                const body1Words = paragraphs[1].trim().split(/\s+/).filter(Boolean).length;
+                const body2Words = paragraphs[2].trim().split(/\s+/).filter(Boolean).length;
+                if (body1Words < 100 || body2Words < 100) {
+                    setSubmissionError(`Mỗi đoạn thân bài phải dài từ 100 từ trở lên! Hiện tại phân tích của bạn bị quá ngắn: \n- Thân bài 1 (đoạn 2): ${body1Words} từ \n- Thân bài 2 (đoạn 3): ${body2Words} từ.`);
+                    return;
+                }
             }
         }
         
@@ -199,7 +207,7 @@ const WritingArea: React.FC<WritingAreaProps> = ({ taskQuestion, onSubmit, start
     const handleConfirmSubmit = () => {
         setIsConfirmModalVisible(false);
         if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
-        onSubmit(essayText);
+        onSubmit(essayText, false);
     };
 
     return (
@@ -293,11 +301,11 @@ const WritingArea: React.FC<WritingAreaProps> = ({ taskQuestion, onSubmit, start
                         {timer}
                     </div>
                     <div className="word-count-container">
-                        <div id="word-count">{wordCount} / 250+ từ</div>
+                        <div id="word-count">{wordCount} / {taskInfo.taskType === 'Task 1' ? '140+' : '250+'} từ</div>
                         <div className="word-count-progress-container">
                             <div 
-                                className={`word-count-progress-bar ${wordCount >= 250 ? 'complete' : ''}`}
-                                style={{ width: `${Math.min(100, (wordCount / 250) * 100)}%` }}
+                                className={`word-count-progress-bar ${wordCount > (taskInfo.taskType === 'Task 1' ? 140 : 249) ? 'complete' : ''}`}
+                                style={{ width: `${Math.min(100, (wordCount / (taskInfo.taskType === 'Task 1' ? 140 : 250)) * 100)}%` }}
                             ></div>
                         </div>
                     </div>
@@ -308,7 +316,17 @@ const WritingArea: React.FC<WritingAreaProps> = ({ taskQuestion, onSubmit, start
             </div>
             
             <div id="question-display">
-                {taskQuestion}
+                <p style={{ margin: 0 }}>{taskQuestion}</p>
+                {taskInfo.imageUrl && (
+                    <div style={{ marginTop: '15px', textAlign: 'center' }}>
+                        <img 
+                            src={taskInfo.imageUrl} 
+                            alt="Task 1 Reference" 
+                            style={{ maxWidth: '100%', maxHeight: '400px', objectFit: 'contain', borderRadius: '4px' }} 
+                            referrerPolicy="no-referrer"
+                        />
+                    </div>
+                )}
             </div>
 
             <textarea 

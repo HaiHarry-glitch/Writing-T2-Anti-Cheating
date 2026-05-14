@@ -25,13 +25,81 @@ const WritingView: React.FC<Props> = ({ studentInfo, taskInfo, writingConfig, on
     const [duration, setDuration] = useState(0);
     const [submissionStatus, setSubmissionStatus] = useState<{ sheet: string; hin: string } | null>(null);
 
-    const handleGrading = async (essayText: string) => {
+    const handleGrading = async (essayText: string, isAutoSubmit?: boolean) => {
         setIsGrading(true);
         setSubmittedText(essayText);
         
         // Tính toán duration từ lúc bắt đầu (xấp xỉ)
         const startTime = new Date().getTime();
         
+        const totalWords = essayText.trim().split(/\s+/).filter(Boolean).length;
+        const isTask1 = taskInfo.taskType === 'Task 1';
+        const minWords = isTask1 ? 141 : 250;
+        
+        if (totalWords < minWords) {
+            const sessionDuration = Math.floor((new Date().getTime() - startTime) / 1000);
+            setDuration(sessionDuration);
+            setPipelineStatus({ grading: 'complete' } as any);
+            
+            const fakeData = {
+                finalScore: {
+                    overallBand: 0,
+                    scores: {
+                        taskResponse: { band: 0, feedback: `Không đạt: Bài viết chỉ có ${totalWords} từ (yêu cầu tối thiểu ${isTask1 ? 'trên 140' : '250'} từ).`, strengths: [], weaknesses: ["Không đủ từ"] },
+                        coherenceAndCohesion: { band: 0, feedback: "Bài viết không đủ số từ yêu cầu tối thiểu.", strengths: [], weaknesses: ["Không đủ từ"] },
+                        lexicalResource: { band: 0, feedback: "Bài viết không đủ số từ yêu cầu tối thiểu.", strengths: [], weaknesses: ["Không đủ từ"] },
+                        grammaticalRangeAndAccuracy: { band: 0, feedback: "Bài viết không đủ số từ yêu cầu tối thiểu.", strengths: [], weaknesses: ["Không đủ từ"] },
+                    }
+                },
+                allErrors: [],
+                rewrittenEssay: essayText,
+                suggestions: { suggestions: [] },
+                suggestedVocab: []
+            };
+
+            saveResultToHistory(fakeData.finalScore, fakeData.allErrors, essayText, taskInfo.question, sessionDuration);
+
+            let sheetStatus = 'pending';
+            try {
+                await submitResultsToSheet(studentInfo, taskInfo, essayText, fakeData.finalScore as any, fakeData.allErrors, sessionDuration);
+                sheetStatus = 'success';
+            } catch (sheetError) {
+                console.error("Sheet submit error:", sheetError);
+                sheetStatus = 'failed';
+            }
+
+            let hinSuccess = 'skipped';
+            if (onSendToOpener) {
+                const hinPayload: HinResultPayload = {
+                    type: 'HIN_EXERCISE_RESULT',
+                    status: 'completed',
+                    isPassed: false,
+                    assignmentId: taskInfo.assignmentId,
+                    studentName: studentInfo.name,
+                    score: { overall: 0, tr: 0, cc: 0, lr: 0, gra: 0 },
+                    essayContent: essayText,
+                    durationSeconds: sessionDuration,
+                    feedback: {
+                        tr: `Không đạt: Bài viết chỉ có ${totalWords} từ (yêu cầu tối thiểu ${isTask1 ? 'trên 140' : '250'} từ).`,
+                        cc: "Bài viết không đủ số từ yêu cầu tối thiểu.",
+                        lr: "Bài viết không đủ số từ yêu cầu tối thiểu.",
+                        gra: "Bài viết không đủ số từ yêu cầu tối thiểu."
+                    },
+                    detailedErrors: [],
+                    rewrittenEssay: essayText,
+                    comparisonTable: [],
+                    suggestedVocab: []
+                };
+                onSendToOpener(hinPayload);
+                hinSuccess = 'success';
+            }
+
+            setSubmissionStatus({ sheet: sheetStatus, hin: hinSuccess });
+            setResults({ ...fakeData, sessionDuration });
+            setIsGrading(false);
+            return;
+        }
+
         try {
             const data = await gradingService.executeGradingPipeline(
                 essayText, 
