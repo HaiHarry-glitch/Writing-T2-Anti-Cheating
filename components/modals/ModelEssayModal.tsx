@@ -22,7 +22,7 @@ const ModelEssayModal: React.FC<ModelEssayModalProps> = ({ show, onClose, questi
                 setIsLoading(true);
                 setError('');
                 try {
-                    const result = await getModelEssay(question);
+                    const result = await getModelEssay(question, studentInfo.apiKey);
                     setEssay(result.essay);
                 } catch (err: any) {
                     console.error("Failed to fetch model essay:", err);

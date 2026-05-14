@@ -182,7 +182,6 @@ export default function App() {
 
             {isInitModalOpen && !showResumeModal && (
                 <StudentInfoModal 
-                    questionBank={{}} 
                     onStart={handleStartSession} 
                     onViewHistory={() => {
                         setIsInitModalOpen(false);

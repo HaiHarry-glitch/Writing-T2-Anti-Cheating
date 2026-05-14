@@ -19,7 +19,7 @@ interface ResultsDisplayProps {
     submissionStatus: { sheet: string; hin: string } | null;
 }
 
-const ParagraphFeedbackCard: React.FC<{ feedback: ParagraphFeedback }> = ({ feedback }) => {
+const ParagraphFeedbackCard: React.FC<{ feedback: ParagraphFeedback, studentInfo: StudentInfo }> = ({ feedback, studentInfo }) => {
     const [audioUrl, setAudioUrl] = useState<string | null>(feedback.audioUrl || null);
     const [isLoadingAudio, setIsLoadingAudio] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -34,7 +34,7 @@ const ParagraphFeedbackCard: React.FC<{ feedback: ParagraphFeedback }> = ({ feed
         setIsLoadingAudio(true);
         setError(null);
         try {
-            const url = await generateAudioFeedback(feedback.feedback);
+            const url = await generateAudioFeedback(feedback.feedback, studentInfo.apiKey);
             setAudioUrl(url);
             const audio = new Audio(url);
             audio.play();
@@ -140,7 +140,7 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({ essayText, partialResul
     const [isSubmittingSheet, setIsSubmittingSheet] = useState(false);
     const [sheetSubmitStatus, setSheetSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
 
-    const { grammar1, vocab, finalScore, suggestions, sessionDuration } = partialResults;
+    const { grammar1, vocab, finalScore, suggestions, sessionDuration, rewrittenEssay, suggestedVocab } = partialResults;
 
     const allErrors = [
         ...(grammar1?.errorAnalysis || []),
@@ -168,6 +168,12 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({ essayText, partialResul
         setIsSubmittingSheet(false);
         setSheetSubmitStatus(success ? 'success' : 'error');
     };
+
+    useEffect(() => {
+        if (submissionStatus && submissionStatus.sheet === 'success') {
+            setSheetSubmitStatus('success');
+        }
+    }, [submissionStatus]);
 
     useEffect(() => {
         if (chartRef.current && finalScore && finalScore.scores) {
@@ -259,7 +265,7 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({ essayText, partialResul
                     </h3>
                     <div className="flex flex-col gap-4">
                         {finalScore.paragraphFeedback.map((feedback: ParagraphFeedback, index: number) => (
-                            <ParagraphFeedbackCard key={index} feedback={feedback} />
+                            <ParagraphFeedbackCard key={index} feedback={feedback} studentInfo={studentInfo} />
                         ))}
                     </div>
                 </div>
@@ -278,6 +284,7 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({ essayText, partialResul
                     essayText={essayText} 
                     errors={allErrors} 
                     paragraphFeedback={finalScore?.paragraphFeedback}
+                    apiKey={studentInfo.apiKey}
                 />
             </div>
             
@@ -293,6 +300,48 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({ essayText, partialResul
                     onDeconstruct={(s) => {setSentenceToDeconstruct(s); setIsDeconstructionModalOpen(true);}} 
                 />
             </div>
+
+            {rewrittenEssay && (
+                <div className="mt-10 border-t-4 border-black pt-8">
+                    <div className="flex items-baseline flex-wrap gap-4 mb-8">
+                        <h3 className="font-display text-3xl font-black uppercase tracking-tight text-black flex items-center gap-2">
+                            BÀI VIẾT LẠI (REWRITTEN)
+                        </h3>
+                        <span className="font-mono text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em]">
+                            // Tham khảo +0.5 BAND
+                        </span>
+                    </div>
+                    <div className="card-neo p-6 text-black whitespace-pre-wrap leading-relaxed shadow-[12px_12px_0_0_#000] text-lg">
+                        {rewrittenEssay}
+                    </div>
+                </div>
+            )}
+
+            {suggestedVocab && suggestedVocab.length > 0 && (
+                <div className="mt-16 border-t-4 border-black pt-8">
+                    <div className="flex items-baseline flex-wrap gap-4 mb-8">
+                        <h3 className="font-display text-3xl font-black uppercase tracking-tight text-black flex items-center gap-2">
+                            GỢI Ý TỪ VỰNG
+                        </h3>
+                        <span className="font-mono text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em]">
+                            // ACADEMIC COLLOCATIONS
+                        </span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {suggestedVocab.map((item: any, idx: number) => (
+                            <div key={idx} className="card-neo p-5 hover:-translate-y-1 transition-transform relative group overflow-hidden">
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-yellow-400 transform translate-x-8 -translate-y-8 rotate-45 border-l-2 border-b-2 border-black group-hover:bg-red-500 transition-colors"></div>
+                                <div className="inline-block px-3 py-1 bg-yellow-400 border-2 border-black text-black text-[10px] font-black rounded-sm tracking-widest uppercase mb-4 shadow-[2px_2px_0_0_#000]">
+                                   VOCAB
+                                </div>
+                                <h4 className="font-display text-2xl font-black text-red-600 uppercase mb-2">{item.word}</h4>
+                                <p className="font-mono text-sm font-bold text-gray-700 mb-3">{item.meaning}</p>
+                                <p className="text-sm italic text-black font-medium border-l-4 border-black pl-3 py-2 bg-yellow-50">"{item.example}"</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

@@ -23,7 +23,7 @@ const DeconstructionModal: React.FC<DeconstructionModalProps> = ({ show, onClose
                 setError('');
                 setData(null);
                 try {
-                    const result = await getSentenceDeconstruction(sentence);
+                    const result = await getSentenceDeconstruction(sentence, studentInfo.apiKey);
                     setData(result);
                 } catch (err: any) {
                     console.error("Failed to fetch sentence deconstruction:", err);

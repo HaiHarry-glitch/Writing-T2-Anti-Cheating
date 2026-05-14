@@ -7,6 +7,7 @@ interface InteractiveFeedbackProps {
     essayText: string;
     errors: ErrorAnalysisItem[];
     paragraphFeedback?: ParagraphFeedback[];
+    apiKey?: string | null;
 }
 
 interface TooltipState {
@@ -33,7 +34,7 @@ const Tooltip: React.FC<TooltipState> = ({ visible, content, top, left }) => {
     );
 };
 
-const InteractiveFeedback: React.FC<InteractiveFeedbackProps> = ({ essayText, errors, paragraphFeedback }) => {
+const InteractiveFeedback: React.FC<InteractiveFeedbackProps> = ({ essayText, errors, paragraphFeedback, apiKey }) => {
     const [tooltip, setTooltip] = useState<TooltipState>({ visible: false, content: null, top: 0, left: 0 });
     const [playingAudio, setPlayingAudio] = useState<string | null>(null);
 
@@ -94,7 +95,7 @@ const InteractiveFeedback: React.FC<InteractiveFeedbackProps> = ({ essayText, er
                 setIsLoading(true);
                 setErrorMsg(null);
                 try {
-                    const url = await generateAudioFeedback(feedback.feedback);
+                    const url = await generateAudioFeedback(feedback.feedback, apiKey);
                     const audio = new Audio(url);
                     audio.play();
                 } catch (err: any) {

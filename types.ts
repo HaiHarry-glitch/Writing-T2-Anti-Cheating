@@ -21,11 +21,20 @@ export interface WritingConfig {
 export interface TaskInfo {
     question: string;
     assignmentId: string | null;
+    taskType?: string; // 'Task 1' | 'Task 2'
+    imageUrl?: string | null;
 }
 
 export interface SessionState extends StudentInfo, WritingConfig, TaskInfo {
     essayText: string;
     startTime: string; // ISO string
+}
+
+export interface QuestionBankItem {
+    topic: string;
+    type: string;
+    content: string;
+    imageUrl: string | null;
 }
 
 // Payload nhận từ HIN System (window.opener)
@@ -48,6 +57,7 @@ export interface HinInitPayload {
 export interface HinResultPayload {
     type: 'HIN_EXERCISE_RESULT';
     status: 'completed' | 'failed';
+    isPassed: boolean; // Mới thêm
     assignmentId: string | null;
     studentName: string;
     score: {
@@ -65,6 +75,10 @@ export interface HinResultPayload {
         lr: string;
         gra: string;
     };
+    detailedErrors?: any[]; // Mới thêm
+    rewrittenEssay?: string; // Mới thêm
+    comparisonTable?: any[]; // Mới thêm
+    suggestedVocab?: any[]; // Mới thêm
 }
 
 export interface ErrorAnalysisItem {

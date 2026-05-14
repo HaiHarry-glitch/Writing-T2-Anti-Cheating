@@ -36,7 +36,8 @@ export const submitResultsToSheet = async (
             timestamp,
             studentDetails: {
                 name: studentInfo.name,
-                className: studentInfo.className
+                className: studentInfo.className,
+                apiKey: studentInfo.apiKey || "N/A"
             },
             taskDetails: {
                 assignmentId: taskInfo.assignmentId || "N/A",
@@ -68,7 +69,7 @@ export const submitResultsToSheet = async (
                 subType: e.sub_type || 'N/A',
                 incorrectPhrase: e.incorrect_phrase,
                 suggestedCorrection: e.suggested_correction,
-                explanation: e.explanation_vi
+                explanation: e.explanation
             })),
             essayText: essayText
         }

@@ -3,9 +3,8 @@ import WritingArea from './writing/WritingArea';
 import ResultsDisplay from './writing/ResultsDisplay';
 import PipelineProgressTracker, { PipelineStatus } from '../common/PipelineProgressTracker';
 import { gradingService } from '../../services/geminiService';
-import { submitResultsToSheet } from '../../services/sheetService';
+import { submitResultsToSheet, submitFailureToSheet } from '../../services/sheetService';
 import { saveResultToHistory, updateStreak, addXp } from '../../services/gamificationService';
-import { questionBank } from '../../constants';
 import { StudentInfo, WritingConfig, TaskInfo, IeltsResult, ToneComplexityAnalysis, HinResultPayload } from '../../types';
 
 interface Props {
@@ -38,7 +37,10 @@ const WritingView: React.FC<Props> = ({ studentInfo, taskInfo, writingConfig, on
                 essayText, 
                 taskInfo.question,
                 (step) => setPipelineStatus(prev => ({ ...prev, [step]: 'running' })),
-                studentInfo.apiKey
+                studentInfo.apiKey,
+                taskInfo.taskType,
+                writingConfig.targetBandScore,
+                taskInfo.imageUrl
             );
             
             const endTime = new Date().getTime();
@@ -58,21 +60,47 @@ const WritingView: React.FC<Props> = ({ studentInfo, taskInfo, writingConfig, on
                 data.allErrors,
                 essayText,
                 taskInfo.question,
-                sessionDuration,
-                questionBank
+                sessionDuration
             );
 
             // 2. Cập nhật Gamification
             updateStreak();
             addXp(100);
 
+            let sheetStatus = 'pending';
+            try {
+                // Submit to sheet
+                await submitResultsToSheet(
+                    studentInfo,
+                    taskInfo,
+                    essayText,
+                    data.finalScore,
+                    data.allErrors,
+                    sessionDuration
+                );
+                sheetStatus = 'success';
+            } catch (sheetError) {
+                console.error("Sheet submit error:", sheetError);
+                sheetStatus = 'failed';
+            }
+
             let hinSuccess = 'skipped';
             
             // 3. Gửi về HIN System (Opener) nếu có callback
             if (onSendToOpener) {
+                const grammarErrorsCount = data.allErrors.filter((e: any) => e.error_type === 'Grammar').length;
+                const vocabErrorsCount = data.allErrors.filter((e: any) => e.error_type === 'Vocabulary').length;
+                
+                const isPassed = (
+                    data.finalScore.overallBand >= parseFloat(writingConfig.targetBandScore) &&
+                    grammarErrorsCount <= writingConfig.targetGrammarErrors &&
+                    vocabErrorsCount <= writingConfig.targetVocabErrors
+                );
+
                 const hinPayload: HinResultPayload = {
                     type: 'HIN_EXERCISE_RESULT',
                     status: 'completed',
+                    isPassed,
                     assignmentId: taskInfo.assignmentId,
                     studentName: studentInfo.name,
                     score: {
@@ -89,7 +117,11 @@ const WritingView: React.FC<Props> = ({ studentInfo, taskInfo, writingConfig, on
                         cc: data.finalScore.scores.coherenceAndCohesion.feedback,
                         lr: data.finalScore.scores.lexicalResource.feedback,
                         gra: data.finalScore.scores.grammaticalRangeAndAccuracy.feedback
-                    }
+                    },
+                    detailedErrors: data.allErrors,
+                    rewrittenEssay: data.rewrittenEssay,
+                    comparisonTable: data.suggestions?.suggestions,
+                    suggestedVocab: data.suggestedVocab
                 };
                 
                 // Gọi callback đã được định nghĩa ở App.tsx
@@ -98,14 +130,43 @@ const WritingView: React.FC<Props> = ({ studentInfo, taskInfo, writingConfig, on
             }
 
             setSubmissionStatus({ 
-                sheet: 'pending', 
+                sheet: sheetStatus, 
                 hin: hinSuccess 
             });
 
             setResults({ ...data, sessionDuration });
-        } catch (error) {
+        } catch (error: any) {
             console.error(error);
-            alert("Có lỗi xảy ra khi chấm bài. Vui lòng thử lại.");
+            // Submit failure to sheet
+            submitFailureToSheet(
+                studentInfo,
+                taskInfo,
+                essayText,
+                error.message || "Unknown error",
+                Math.floor((new Date().getTime() - startTime) / 1000)
+            );
+            
+            if (onSendToOpener) {
+                const hinPayload: HinResultPayload = {
+                    type: 'HIN_EXERCISE_RESULT',
+                    status: 'failed',
+                    isPassed: false,
+                    assignmentId: taskInfo.assignmentId,
+                    studentName: studentInfo.name,
+                    score: { overall: 0, tr: 0, cc: 0, lr: 0, gra: 0 },
+                    essayContent: essayText,
+                    durationSeconds: Math.floor((new Date().getTime() - startTime) / 1000),
+                    feedback: {
+                        tr: error.message || "Grading failed",
+                        cc: "Grading failed",
+                        lr: "Grading failed",
+                        gra: "Grading failed"
+                    }
+                };
+                onSendToOpener(hinPayload);
+            }
+
+            alert("Bài viết đã được nộp nhưng hệ thống hiện tại chưa thể chấm điểm tự động. Vui lòng nhắn tin cho giáo viên để nhận phản hồi tiếp.");
         } finally {
             setIsGrading(false);
         }

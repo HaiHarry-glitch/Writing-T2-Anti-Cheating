@@ -56,13 +56,10 @@ export const saveResultToHistory = (
     allErrors: ErrorAnalysisItem[], 
     essayText: string, 
     questionText: string, 
-    duration: number,
-    questionBank: Record<string, string[]>
+    duration: number
 ) => {
     const history: HistoryEntry[] = JSON.parse(localStorage.getItem('writingHistory') || '[]');
-    const topic = Object.keys(questionBank).find(key => 
-        questionBank[key].includes(questionText)
-    ) || "Custom";
+    const topic = "Writing Task";
     
     const newEntry: HistoryEntry = {
         id: Date.now(),

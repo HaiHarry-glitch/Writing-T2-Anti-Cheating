@@ -65,47 +65,16 @@ export const learningResources: Record<string, { text: string; link: string }> =
     'Other Grammar': { text: "Refer to a comprehensive grammar guide for other issues.", link: "https://www.englishgrammar.org/" },
 };
 
-export const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxm2CtanQQaPi64qGs4S1VnuArqBhxaujzH8XvkzNX_2iZNmM0Ve3cYjJfNEKD1Uh-pBA/exec';
+export const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz0d0qMfn5_9I19OiNJbm4rhaqxyDOQ0VfyiDjQ-f2K7drKvBWTW1xFQl5EYUi5rcSe/exec';
 
 export const API_KEYS = [
-    'AIzaSyCZ-s4v-WIsiY6mYrhR2s9jB0oxLGWhevY', 'AIzaSyD09e_JvAy9275XejrQyE3D-bYnLR1q-QI',
-    'AIzaSyCcUOyfkfEGwaJOfbcD4MskV_Qh3ya34Og', 'AIzaSyDawXXwyoi8Omb4mGwMiPFjIg8URc434lE',
-    'AIzaSyB4qKc9R9ukXueWWaHP1cpbozSDOxfU8eE', 'AIzaSyAeNu9FQ8nHWrvyHrcGwE0fll8MhevSk5o',
-    'AIzaSyBSOUpvb9nbEtM1shIuPdFz24PUotm7dZg', 'AIzaSyBasFRU8FwuUlgvUZOkWuvGFEoy2vhk9X8',
-    'AIzaSyDats8MLukrHEXoD7_9q3jYrMfGlQynycQ', 'AIzaSyDfX4bGu3fgmygbZTyJ6Lb7va4m1_xgbk8',
-    'AIzaSyBhDnDn2BrdB9m9r2pHfvyif2U_0xGoWBk', 'AIzaSyC2LJHnKc3y2CBXVhNM-5zcCrv__Zat2A4',
-    'AIzaSyCWb9yydazVl98ktHhHwvgOvxVoMkUrHmo', 'AIzaSyCmY7aNoMwg2gZTo9ZMdgX29bpCPd0DjNE',
-    'AIzaSyAQBgBafbTmV5vx-x1WI83qk3aB6hgH4qg', 'AIzaSyCLek90qtSac-Kw8wKmS9csnkHJ7UZoQ6M',
-    'AIzaSyBrdY3Qcm_tTgGJxGFaebyC7WQjbUVyUWk', 'AIzaSyAT1-Z8aO6-Xa6pF1KUa2X95DH5kRjprso',
-    'AIzaSyA9NkZ5gH9ICFtU8uqOA991FmJ0aXecMYI', 'AIzaSyALzPxGRPC4wH_v66IPH2qHQhnMKXJc5xg',
-    'AIzaSyCntBUvoG07y4uNB94tycDTJ5ufJo1CM_Y', 'AIzaSyCg3SGAx2UvFPOVpcS21y8r4VZFh0qUb-Q',
-    'AIzaSyDKYdMSymfZCUPb_G9YJKKghVhgvCiWYXo', 'AIzaSyB-NRdsYPb1ApNUWIIZgq0Q8OhkFT6s01c',
-    'AIzaSyC_8pIrGOXdC_Rt29E7XoTP5MSABilY6AI', 'AIzaSyCKOOY2OcPHN4PXmK4Fc0avobR2SzOCoDM',
-    'AIzaSyDddm7L24GZao-TpSEJH1vtSRcOhfu-PBo', 'AIzaSyAZDA03Wmt2hknSXoiIWCl-sUKIVo33pgI',
-    'AIzaSyApbKS-pyoCuyYJyu4O5qnvZ81k_B0mqA4', 'AIzaSyDgdynmxWgxALwz_f0Uffzz9UfI5cPI5CE',
-    'AIzaSyCWapPn2MWfv36TPJEviBmI0hE-NUQJax8', 'AIzaSyB-BvMPmGKJltQIn4INFelyKTWIFfl-SLU',
-    'AIzaSyBcTFhAAFQ-apD3B-8ues7VqGUEFtJeNNI', 'AIzaSyATOhEm_SOy8-whFE16btpIZhA_zK8j1J4',
-    'AIzaSyA-PFL6zdwqeVEr6lK91gBQYpaeV2K3R7U', 'AIzaSyAnQaPRgBHvc_MaFIu5pFYb8obmpRCAWNY',
-    'AIzaSyDrRSd6M2YjWBOAyglugRPFZltikBYli9k', 'AIzaSyA7qyVsBufteehbqGcRVx0lumiun-GLdY4',
-    'AIzaSyDQHFAb_FeGa93hQ0N1XLturs2A4luKxgw', 'AIzaSyBH0QS05BQWYSFozQ3Q7wwcn6DL7iHbfWc',
-    'AIzaSyDydg4WjuxPVDRb5iW9ZPvWI7zNayqdDmo', 'AIzaSyCIDH1nH-EBss5lc-EwcSWn4QRQmJypwLw',
-    'AIzaSyC8iDZIqRi3F9TfAUbgr2aJCOLQDdhs3jo', 'AIzaSyA8ZeazLhNh3BN4OXMExxjgvwELVd7Fw6Q',
-    'AIzaSyBtonuwpu3DoV9BjRBLyGpF9f5aZwHRIOQ', 'AIzaSyAQB--JXxShHj3JB9NqJKjbdq2pF1kg2Qg',
-    'AIzaSyADiRtqbtDNM-_-XbNo8lr6hPvZ3Ga3AXg', 'AIzaSyBCNFwL9dUWYe7z066QXi3o9WpcKHiYJSE',
-    'AIzaSyBCfaBQiHEY1oZ3GCBOu_EjidZGiNXJHys', 'AIzaSyBKqh99Pf0cyOlHBhXMqEPVQ8J57zwX8as',
-    'AIzaSyAOdQDPo2Ng5PmavjBjnYeUE2VeTADrpjg', 'AIzaSyBQuIgYryREzml0PModL17Kt9--ydQXg84',
-    'AIzaSyBYaX9Qn3gmCUF6Ej-1LvU2L4AjyDemtoU', 'AIzaSyAHY-RimDfMBThPbvjSlw3g3MD0ZpCiZds',
-    'AIzaSyBtr-QHhKBWhunJxIZlej4aTlwS40KQiNc', 'AIzaSyBq7Nqq_8DTxlMptC1yx2Nl4DQXHvz6yos',
-    'AIzaSyAGBOZf4Fm4a7IzXHyQBqzncZFFveJNloA', 'AIzaSyBO_TzNv6ps0qdhJhAjRB2izkojrhhuokc',
-    'AIzaSyBSyI0aX9wU1iPm6Jv78ZwXOgf1SoD8coY', 'AIzaSyC2EeB-MPIu2Llds3jvEDpwjIYOqt00I14',
-    'AIzaSyCgSHsoZRzu8M1-ifgdYfw3hEVV5zjPzq8', 'AIzaSyD9cS8BMN0z75AFH5TqN6fB3-OJhNgB3NY',
-    'AIzaSyCNVEUhtuuSvr6tOswKolhxjR1p11TdydQ', 'AIzaSyC4CXc3SN7ZCh1KqxkEEGA5f4RupcZ9RwQ',
-    'AIzaSyAPqvq6yl3mSkfQQxvDCVMHNCOHivcJ92I', 'AIzaSyAiq9PpQs-M9FxGa5l7mXcixkYrD97kDT0',
-    'AIzaSyDLFigacsBqjZcWkEMS9M8YZGim9kzbbD8', 'AIzaSyB1M92ro9G188SBFmU7figWLY27kKTXdto',
-    'AIzaSyCRNLYTw3l1Em4uzd7XksLyTF88Hg6YWxU', 'AIzaSyARyMTbPZ2g-CZpBNGwtZhqP75hHxHVy4I',
-    'AIzaSyC6KapDA5BmqeNlaOFW20a7U8_HBEakHTM', 'AIzaSyCX6J-c1XY34QlkXNDSrA_2JhMD_k4xKPI',
-    'AIzaSyDMJPcHpASQpydwxFjm9Q0_2f0Fzr4g7nU', 'AIzaSyDFSrPA1nJTZn3oYSeZINRFaaNd5cM0C4A',
-    'AIzaSyDr8qL4TQqrGOOvzpJUNuYc3_HcRZnuSo0', 'AIzaSyC0glfsURZ7e4jaf3AN7FOyBKhTGj_qoCI'
+    'AIzaSyCQesLcetapuc2bnOtFccyr_aO6COC3XPg',
+    'AIzaSyBoMYgxyywvqYb2fQDaKZDUS_ywv6_ND20',
+    'AIzaSyAzlaut68bAznLpLMlIngisgZ4m7an21T0',
+    'AIzaSyBf69JwhRyU8BCN3oGTp3Skyh2BrBhNhCs',
+    'AIzaSyCeOb-0BIaK7bouM0SJZL55JFyU_iMAhlQ',
+    'AIzaSyDMG98NozRdcDI3jsqF4jG8xk29ocH-4Q4',
+    'AIzaSyBYkcRL7LyeFgHF9Z3wAymV8GVfDKG0Gu4'
 ];
 
 export const PRIMARY_MODEL = 'gemini-3-flash-preview';
